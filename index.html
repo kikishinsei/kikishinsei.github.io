@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>機器申請</title>
+<meta property="og:title" content="機器申請">
+<meta property="og:description" content="タップして申請">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kikishinsei.github.io/">
+<meta property="og:image" content="https://kikishinsei.github.io/og.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="機器申請">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" href="icon-512.png?v=3">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .2s; }
+  iframe.on { opacity: 1; }
+  #ld { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #ccc; font: 14px -apple-system, "Hiragino Sans", sans-serif; }
+  #ld b { color: #fff; font-size: 17px; }
+  #ld i { width: 28px; height: 28px; border: 3px solid #333; border-top-color: #2f6fb0; border-radius: 50%; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="ld"><b>機器申請</b><i></i><span>読み込み中…</span></div>
+<script>
+  // Apps Script の申請画面を枠なしで表示する（?page=admin などはそのまま渡す）
+  var APP = 'https://script.google.com/macros/s/AKfycbyJR8osBykOSiOWAdesUHJyT_DxHMHOw7yNxbwNI5kwHrqo8LAlpEbMIcxbBd_Xiq9C8Q/exec';
+  var f = document.createElement('iframe');
+  // 前のアドレスから移ってきたときは、覚えていた名前と「管理」の表示を引き継ぐ
+  var sp = new URLSearchParams(location.search);
+  try {
+    if (sp.get('me')) { localStorage.setItem('kiki-me', sp.get('me')); sp.delete('me'); }
+    if (sp.get('adm') === '1') { localStorage.setItem('kiki-admin', '1'); sp.delete('adm'); }
+  } catch (x) {}
+  var search = sp.toString() ? '?' + sp.toString() : '';
+  try { history.replaceState(null, '', location.pathname + search); } catch (x) {}
+  // 一度申請した人の名前を覚えておき、申請画面に渡す（次回から自動で選ばれる）
+  var me = ''; try { me = localStorage.getItem('kiki-me') || ''; } catch (x) {}
+  // 管理者がこの端末で一度PINを入れていれば、申請画面に「管理」ボタンを出す
+  var adm = ''; try { adm = localStorage.getItem('kiki-admin') || ''; } catch (x) {}
+  var q = [];
+  if (me) q.push('me=' + encodeURIComponent(me));
+  if (adm === '1') q.push('adm=1');
+  f.src = APP + search + (q.length ? (search ? '&' : '?') + q.join('&') : '');
+  f.allow = 'clipboard-write';
+  // 読み込み中は案内を出し、画面ができたら切り替える
+  f.onload = function () { setTimeout(function () { f.className = 'on'; }, 600); };
+  document.body.appendChild(f);
+  // 申請画面の「申請終了」で閉じる（閉じられない環境では申請画面側で閉じ方を案内）
+  window.addEventListener('message', function (e) {
+    if (e.data === 'kiki-close') { try { window.close(); } catch (x) {} }
+    if (typeof e.data === 'string' && e.data.indexOf('kiki-me:') === 0) { try { localStorage.setItem('kiki-me', e.data.slice(8)); } catch (x) {} }
+    if (e.data === 'kiki-admin:1' || e.data === 'kiki-admin:0') { try { localStorage.setItem('kiki-admin', e.data.slice(-1)); } catch (x) {} }
+    // 申請画面と管理画面の切り替え
+    if (typeof e.data === 'string' && e.data.indexOf('kiki-go:') === 0) {
+      try { e.source.postMessage('kiki-ack', '*'); } catch (x) {}
+      location.search = e.data === 'kiki-go:admin' ? '?page=admin' : '';
+    }
+  });
+</script>
+</body>
+</html>
